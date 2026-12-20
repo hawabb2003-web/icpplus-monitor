@@ -68,7 +68,29 @@ SMTP_USER = os.environ.get("GMAIL_EMAIL", "")        # e.g. realtoreelshorts@gma
 SMTP_PASS = os.environ.get("GMAIL_APP_PASSWORD", "")  # 16-char app password
 ALERT_TO = os.environ.get("ALERT_EMAIL_TO", "") or SMTP_USER
 
+def send_telegram(message: str) -> None:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
 
+    if not token or not chat_id:
+        print("Telegram not configured - skipping notification.")
+        return
+
+    import urllib.parse
+    import urllib.request
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    data = urllib.parse.urlencode({
+        "chat_id": chat_id,
+        "text": message
+    }).encode("utf-8")
+
+    try:
+        request = urllib.request.Request(url, data=data)
+        with urllib.request.urlopen(request, timeout=20) as response:
+            print("Telegram notification sent:", response.status)
+    except Exception as e:
+        print(f"Telegram send error: {e}")
 def human_delay(a: float = 0.4, b: float = 1.0) -> None:
     time.sleep(random.uniform(a, b))
 
@@ -283,7 +305,7 @@ def main():
                 f"and submit FAST - slots disappear in seconds!"
             )
             send_email(subject, body)
-
+send_telegram(subject + "\n\n" + body)
         # Small pause between profiles to avoid hammering the site back-to-back
         human_delay(1.5, 3)
 
